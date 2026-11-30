@@ -1,13 +1,16 @@
 # Building
 
-The game is built as a **32-bit (i686) executable**: the game's data and the decompiled code
-assume the PS2's 32-bit pointers (see [ARCHITECTURE.md](ARCHITECTURE.md#data-model-and-memory)).
-CMake refuses a 64-bit configuration unless asked for the experimental 64-bit build (see
+The game is built as a **32-bit (i686) executable** on Windows and Linux: the game's data and the
+decompiled code assume the PS2's 32-bit pointers (see
+[ARCHITECTURE.md](ARCHITECTURE.md#data-model-and-memory)). CMake refuses a 64-bit configuration
+unless asked for the experimental 64-bit build (see
 [64-bit configuration](#64-bit-configuration)), which converts the disc's 32-bit formats on load.
+**macOS is 64-bit only** (Apple Silicon): it always uses that configuration
+([macOS](#macos-apple-silicon)).
 
-Only GCC is supported (Linux GCC with multilib, mingw-w64 GCC for Windows). Clang and MSVC lay
-out the decomp's data differently (32-byte array alignment, bitfields) and misrender. (The
-experimental [Windows on Arm](#windows-on-arm) build is made with clang.)
+Only GCC is supported (Linux GCC with multilib, mingw-w64 GCC for Windows, Homebrew GCC on macOS).
+Clang and MSVC lay out the decomp's data differently (32-byte array alignment, bitfields) and
+misrender. (The experimental [Windows on Arm](#windows-on-arm) build is made with clang.)
 
 ## Getting the sources
 
@@ -163,7 +166,54 @@ build itself:
   preloaded shim that reports 16 or 64 KB pages and refuses unaligned `mmap`/`mprotect`/`munmap`
   as such a kernel does gives the 4 KB run's frames and no refused call.
 
-### Cross-build for Linux
+### macOS (Apple Silicon)
+
+Experimental, the [64-bit configuration](#64-bit-configuration) natively on Apple Silicon. There is
+no 32-bit macOS build: Apple's tools no longer make i686 executables, and the 64-bit game is the one
+this fork ports. Built and run with Homebrew GCC 16 and SDL 3 on macOS 14 or later (Apple M1 or
+newer, OpenGL 4.1 through Metal).
+
+```sh
+brew install gcc cmake ninja sdl3
+cmake -B build-mac-arm64 -G Ninja -DRECVX_64BIT=ON -DRECVX_VENDORED_SDL=OFF \
+      -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build-mac-arm64
+./build-mac-arm64/pc/recvx <disc image>
+```
+
+`RECVX_VENDORED_SDL=OFF` links the Homebrew SDL 3 instead of fetching and building SDL: its Cocoa
+backend is what gives the game a window and a GL context. **macOS's `offscreen` SDL video driver has
+no OpenGL**, so anything that starts the game must use Cocoa — `SDL_VIDEO_DRIVER=cocoa` (the tests
+that run the game set it themselves; from an SSH session without a logged-in desktop, those tests
+skip). The standalone co-op server is built on Linux only, as upstream
+([SERVER.md](SERVER.md)); a macOS game still plays co-op against it.
+
+What the port does differently from the Linux arm64 build:
+
+- **Mach-O image**: the 64-bit platform layer gives the DMA addresses for the executable's game
+  memory by walking the Mach-O segments (`memory.c`, `macos_image_dma`) instead of
+  `dl_iterate_phdr`.
+- **Read-only data stays read-only**: `__TEXT` is linker-signed, so `mprotect` refuses to make it
+  writable. The decomp tables the game rewrites in place get writable copies at startup instead
+  (`decomp/src/ps2/veronica/prog/ps2_dvd_image.c` file names, `sdfunc.c` AFS names, both
+  `TARGET_PC` constructors).
+- **Scratchpad**: macOS will not map the PS2's low fixed addresses, so the scratchpad is ordinary
+  anonymous memory and the address conversion maps `0x70000000` onto it.
+- **Embedded resources**: the translation table and the changelog are linked into `__DATA` sections
+  with `-Wl,-sectcreate` and read with `getsectiondata()` (`tr.c`, `changelog.c`), where the ELF
+  builds use section-start addresses and `.incbin`.
+- **Crash log and profiler**: thread ids come from `pthread_threadid_np`, the backtrace from
+  `execinfo.h` (macOS has no `SYS_gettid`, and its `ucontext` is deprecated). The frame profiler is
+  Linux-only and off here.
+- **Co-op socket stamps and randomness**: `SO_TIMESTAMP` carries a `timeval` (macOS has no
+  nanosecond socket timestamps) and `getentropy` replaces `getrandom`.
+
+The fan-translation path matters for this port: the Brazilian Portuguese ISO repacks rooms as PRS
+streams of literals that end without the PS2 decoder's end mark, so the host decoder takes them
+laxly where the retail game's `Expand` would stop at the source length (`pc_prs_decode_lax`). Retail
+rooms are unchanged.
+
+
 
 `cmake/linux-aarch64.cmake` takes a GCC cross compiler (`aarch64-linux-gnu-gcc` by default,
 `-DAARCH64_PREFIX=` for another) and, unless the arm64 libraries are installed as Debian/Ubuntu

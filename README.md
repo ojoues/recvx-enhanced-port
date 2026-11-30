@@ -6,9 +6,17 @@
 Community Discordserver, thanks cristinathegamer056 for setting it up!
 [https://discord.gg/4zZ4ncjNBH](https://discord.gg/4zZ4ncjNBH)
 
-# recvx-enhanced-port
+# recvx-enhanced-port — macOS (Apple Silicon)
 
 [![build](https://github.com/aikatore/recvx-enhanced-port/actions/workflows/build.yml/badge.svg)](https://github.com/aikatore/recvx-enhanced-port/actions/workflows/build.yml)
+
+> **This fork adds a native macOS build** (Apple Silicon / arm64) to
+> [recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port) 0.8.2. macOS has no 32-bit
+> build, so it runs the project's 64-bit game with the macOS platform layer: Cocoa window and GL
+> context, Mach-O memory and embedded resources, no fixed PS2 addresses. It boots the retail
+> **SLUS-20184** image, plays rooms, cutscenes, voices and movies, and passes the host test suite.
+> Build it with [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no packaged macOS release
+> is published yet. The rest of this README is upstream's.
 
 A native port of *Resident Evil Code: Veronica X* (PS2) for Windows, Linux and Android, built from the
 community decompilation [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp). It plays the
@@ -25,11 +33,28 @@ online co-op and much more, most of it optional.
   `.iso` file. Other regions don't work as the main game (their languages can be imported, see below).
 - **Windows** 10 or later, or **Linux** with glibc 2.34 or newer. The 32-bit builds need the 32-bit
   (multilib) OpenGL, X11/Wayland and audio libraries on Linux; the 64-bit builds (experimental) don't.
+- **macOS** 14 or later on Apple Silicon (experimental): Homebrew GCC 16 and SDL 3, built from source
+  ([docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon)); there is no packaged macOS release yet.
 - A graphics card with **OpenGL 3.3**.
 - Or **Android** 10 or later (experimental): a 64-bit (arm64) phone or tablet with OpenGL ES 3.0. Touch controls
   or a gamepad; see [docs/ANDROID.md](docs/ANDROID.md).
 
-## Download and install
+## Build on macOS
+
+```sh
+brew install gcc cmake ninja sdl3
+cmake -B build-mac-arm64 -G Ninja -DRECVX_64BIT=ON -DRECVX_VENDORED_SDL=OFF \
+      -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build-mac-arm64
+./build-mac-arm64/pc/recvx            # first start asks for the disc image
+```
+
+Details, the port's platform notes and the tests: [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon).
+
+## Download and install (upstream packages)
+
+No macOS binary is published here yet; the packages below are upstream's Windows, Linux and Android
+releases.
 
 Get the newest release from the [Releases](https://github.com/aikatore/recvx-enhanced-port/releases) page:
 

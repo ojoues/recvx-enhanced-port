@@ -179,7 +179,9 @@ the process or come from the disc. Every form below compiles to the same code on
   room change (`pc_slot_compact`).
 - **No fixed address on 64-bit**: the Linux build is a PIE, the Windows build relocatable. The
   string literals and the data the loader makes read-only after relocating it (RELRO) are made
-  writable at start, as the decomp writes into them.
+  writable at start, as the decomp writes into them. On macOS the linker-signed `__TEXT` refuses
+  that (`mprotect` fails): the tables the game rewrites (the disc's file names, the AFS patterns)
+  get writable copies at startup instead (`ps2_dvd_image.c`, `sdfunc.c`).
 - **Floating point across builds**: the decomp's float math is the same on i686 and x86-64
   (SSE, no contraction), and so are glibc's float functions; its one double function, `atan2`
   (`ps2_NaMatrix.c` njAtan2b), uses the x87 `fpatan` as glibc's i386 build does on every build
