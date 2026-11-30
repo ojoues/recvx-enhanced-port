@@ -46,7 +46,9 @@ with tempfile.TemporaryDirectory() as tmp:
         os.makedirs(os.path.join(d, "save")); os.makedirs(os.path.join(d, "mods"))
         open(os.path.join(d, "save", "recvx.ini"), "w").write(INI)
         return d
-    base = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", RECVX_UPDATE_CHECK="0")
+    # macOS's offscreen driver has no OpenGL, so the game's window (and GL context) needs cocoa there
+    base = dict(os.environ, SDL_VIDEO_DRIVER=("cocoa" if sys.platform == "darwin" else "offscreen"),
+                SDL_AUDIO_DRIVER="dummy", RECVX_UPDATE_CHECK="0")
     base.pop("RECVX_ISO", None)
     d = save("plan")
     plan_path = os.path.join(d, "plan.json")
