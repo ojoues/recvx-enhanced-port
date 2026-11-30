@@ -186,7 +186,7 @@ const unsigned char* actor_fx_tex(int room, int fx);   /* room file `room`'s tex
    objects objs[0..1] (as sys->obwp[0..1]; their mlwP must point at a model, whose textures it
    releases), models into wr/wl (32 KB each), motions into wmt (64 KB) and who->mnwP[100..]. */
 struct O_WRK;
-int  afs_read(int part, int file, void* buf, int cap);
+int  afs_read(int part, int file, void* buf, int cap);   /* the file's length in bytes (0: not read); whole sectors, the buffer in bytes */
 int  actor_part_dc(void);   /* the game's own last load of Steve's part file (SYSTEM.AFS/12) was the Dreamcast Steve's (actor_glue.c pc_part_file) */
 void player_model_read(struct BH_PWORK* who, unsigned char* file, unsigned char* mdl, unsigned char* bmt, unsigned char* mth, unsigned char* zmt);
 void player_weapon_read(struct BH_PWORK* who, struct O_WRK* objs, int wpn, unsigned char* file, unsigned char* wr, unsigned char* wl, unsigned char* wmt);

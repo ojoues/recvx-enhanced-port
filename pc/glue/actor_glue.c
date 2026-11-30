@@ -165,7 +165,9 @@ static void cast_mem_reset(void)
     for (i = ACTOR_CAST; i < ACTOR_SLOTS; i++) { dg[i].keep = NULL; dg[i].keep_cap = 0; }
     cast_used = 0;
 }
-static unsigned char pack[6 << 20] __attribute__((aligned(64)));
+static unsigned char pack[(12 << 20) + 2048] __attribute__((aligned(64)));   /* a room file is never larger than the
+    room it expands into, and a fan translation's are packed as literals, almost as large (retail's compress well);
+    the extra sector is the last one's slack (afs_read reads whole sectors) */
 static unsigned char room[12 << 20] __attribute__((aligned(64)));   /* the game's arena size: any room it loads fits */
 int actor_on;                           /* a display actor is shown (game.c hooks) */
 static int dbl_tick;                    /* actor_double_tick is posing the double (its hands go to the model's); 2: a second
@@ -838,7 +840,7 @@ const char* pc_part_file(int ptid, int flid, char* path, int n)
 int afs_read(int part, int file, void* buf, int cap)
 {
     void* h;
-    int ok;
+    int ok, n;
     char p[1200];
     if (sys && part == sys->sys_partid && file == 10 + ACTOR_DC_PART && !pc_part_file(part, file, p, sizeof p)) file = 12;   /* (not imported: the
         PS2's Steve, as a partner without the import sees the Dreamcast Steve) */
@@ -847,12 +849,14 @@ int afs_read(int part, int file, void* buf, int cap)
     afs_named = 0;
     if (!h) return 0;
     ok = ADXF_GetFsizeByte(h) > 4096 && ADXF_GetFsizeSct(h) * 2048 <= cap;   /* unused costumes are 11-byte placeholders */
+    n = 0;
     if (ok) {
+        n = ADXF_GetFsizeByte(h);   /* the length, not just "read": a fan translation's rooms have no end mark */
         ADXF_ReadNw32(h, ADXF_GetFsizeSct(h), buf);
-        ok = ADXF_GetStat(h) == 3;   /* ADXF_STAT_READEND */
+        if (ADXF_GetStat(h) != 3) { ok = 0; n = 0; }   /* ADXF_STAT_READEND */
     }
     ADXF_Close(h);
-    return ok;
+    return ok ? n : 0;
 }
 static int read_file(int part, int file) { return afs_read(part, file, pack, sizeof(pack)); }
 
@@ -1025,14 +1029,14 @@ static int load_rdx_file(const char* path)
 static int load_rdx(int rm)
 {
     char name[16];
-    int f, len;
+    int f, len, n;
     if (loaded == rm && !loaded_path) return 1;
     loaded = -1;
     loaded_path = NULL;
     snprintf(name, sizeof(name), "RM_%04d.RDX", rm);
     for (f = 0; f < rdx_image_data_max && strcmp(rdx_files[f], name); f++);
-    if (f == rdx_image_data_max || !read_file(17, f)) return 0;
-    if ((len = pc_prs_decode_lax(pack, sizeof(pack), room, sizeof(room))) < 0 || !room_ok((uint32_t)len)) {
+    if (f == rdx_image_data_max || (n = read_file(17, f)) <= 0) return 0;
+    if ((len = pc_prs_decode_lax(pack, (uint32_t)n, room, sizeof(room))) < 0 || !room_ok((uint32_t)len)) {
         host_log("actor: %s %s\n", name, len == PC_PRS_FULL ? "does not fit when expanded" : "is damaged");
         return 0;
     }
