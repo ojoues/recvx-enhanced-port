@@ -190,6 +190,13 @@ int rdv_random(void* out, int n)
         memcpy(p, &v, n < 4 ? n : 4);
         p += 4; n -= 4;
     }
+#elif defined(__APPLE__)
+    /* macOS has no getrandom(2): getentropy(3) fills at most 256 bytes per call. */
+    while (n > 0) {
+        size_t k = n > 256 ? 256u : (size_t)n;
+        if (getentropy(p, k)) goto fail;
+        p += k; n -= (int)k;
+    }
 #else
     while (n > 0) {
         ssize_t k = getrandom(p, n, 0);

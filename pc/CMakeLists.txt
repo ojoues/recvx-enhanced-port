@@ -271,6 +271,13 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_options(recvx PRIVATE -no-pie -Wl,-Ttext-segment=0x30000000 -Wl,--section-start=.trtab=0x40000000 -static-libgcc -static-libstdc++)
     set_target_properties(recvx PROPERTIES POSITION_INDEPENDENT_CODE OFF)
 endif()
+if(APPLE)
+    # Mach-O has no section-start addresses and no .incbin on the default assembler: put the same raw
+    # data in __DATA sections and read them with getsectiondata() at run time (tr.c, changelog.c).
+    target_link_options(recvx PRIVATE
+        "SHELL:-Wl,-sectcreate,__DATA,__trtab,${CMAKE_CURRENT_SOURCE_DIR}/src/host/tr_table.inc"
+        "SHELL:-Wl,-sectcreate,__DATA,__chlog,${PROJECT_SOURCE_DIR}/CHANGELOG.md")
+endif()
 
 # ---------------------------------------------------------------- tests
 add_executable(test_vu tests/test_vu.c src/ps2/vu.c)
@@ -373,6 +380,11 @@ add_test(NAME import COMMAND test_import ${CMAKE_CURRENT_BINARY_DIR})
 # our translations (src/host/tr_table.inc) against their languages' game fonts (src/host/glyphs.c): no missing letter
 # ... and tr() reads them from the executable as the game does (src/host/tr.c: the same rows)
 add_executable(test_lang tests/test_lang.c src/host/glyphs.c src/host/tr.c ${RECVX_RES})
+if(APPLE)
+    # tr.c reads the table from __DATA,__trtab on macOS; the game gets it above, this test needs it too.
+    target_link_options(test_lang PRIVATE
+        "SHELL:-Wl,-sectcreate,__DATA,__trtab,${CMAKE_CURRENT_SOURCE_DIR}/src/host/tr_table.inc")
+endif()
 add_test(NAME lang COMMAND test_lang)
 
 # checked file reading (include/pc_parse.h): PRS against the game's decoder, crafted AFS tables, .cvxm

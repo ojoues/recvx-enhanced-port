@@ -13,6 +13,16 @@ const char* changelog_text(size_t* n)   /* res/recvx.rc: CHANGELOG RCDATA */
     *n = g ? SizeofResource(NULL, r) : 0;
     return g ? (const char*)LockResource(g) : NULL;
 }
+#elif defined(__APPLE__)   /* raw file linked into __DATA,__chlog by pc/CMakeLists.txt */
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
+const char* changelog_text(size_t* n)
+{
+    unsigned long sz = 0;
+    const uint8_t* p = getsectiondata(&_mh_execute_header, "__DATA", "__chlog", &sz);
+    *n = p ? (size_t)sz : 0;
+    return (const char*)p;
+}
 #elif defined(CHANGELOG_MD)   /* (beside our texts' table, outside the game's address window: tr.c) */
 __asm__(".pushsection .trtab,\"a\"\nchangelog_md:\n.incbin \"" CHANGELOG_MD "\"\nchangelog_md_end:\n.popsection");
 #ifdef __aarch64__   /* PC-relative: through the GOT, aarch64 ld gives both labels one entry (the section symbol's addend is lost) */

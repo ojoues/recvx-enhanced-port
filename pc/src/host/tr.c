@@ -26,6 +26,17 @@ static const char* table_text(size_t* n)
     *n = g ? SizeofResource(NULL, r) : 0;
     return g ? (const char*)LockResource(g) : NULL;
 }
+#elif defined(__APPLE__)
+/* Mach-O: the raw table is linked into __DATA,__trtab by pc/CMakeLists.txt (-sectcreate). */
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
+static const char* table_text(size_t* n)
+{
+    unsigned long sz = 0;
+    const uint8_t* p = getsectiondata(&_mh_execute_header, "__DATA", "__trtab", &sz);
+    *n = p ? (size_t)sz : 0;
+    return (const char*)p;
+}
 #else
 __asm__(".pushsection .trtab,\"a\"\ntr_table_text:\n.incbin \"" TR_TABLE_INC "\"\ntr_table_end:\n.popsection");
 #ifdef __aarch64__   /* PC-relative: through the GOT, aarch64 ld gives both labels one entry (the section symbol's addend is lost) */

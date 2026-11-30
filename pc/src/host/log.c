@@ -151,8 +151,10 @@ static struct sigaction crash_prev[32];   /* the handlers before ours (debuggerd
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
+#ifndef __APPLE__   /* macOS has no SYS_gettid and its ucontext is deprecated (the pc comes from the signal) */
 #include <sys/syscall.h>
 #include <ucontext.h>
+#endif
 #include <unistd.h>
 
 static int log_fd = -1, console_fd = 2, pipe_rd = -1;
@@ -207,7 +209,12 @@ static void on_fatal(int sig, siginfo_t* si, void* uc)
     static int entered;
     void* frames[64];
     int n, fd;
+#ifdef __APPLE__
+    uint64_t tid;
+    pthread_threadid_np(NULL, &tid);
+#else
     long tid = syscall(SYS_gettid);
+#endif
     char msg[256], *p = msg;
     if (__atomic_exchange_n(&entered, 1, __ATOMIC_ACQ_REL)) for (;;) pause();   /* another thread is writing the report; the process ends with it */
 #ifdef __ANDROID__
@@ -217,7 +224,9 @@ static void on_fatal(int sig, siginfo_t* si, void* uc)
     p = put_s(p, "\nfatal signal "); p = put_u(p, (unsigned)sig, 10);
     p = put_s(p, sig == SIGSEGV ? " (segmentation fault)" : sig == SIGABRT ? " (abort)" : sig == SIGBUS ? " (bus error)" : sig == SIGFPE ? " (arithmetic)" : sig == SIGILL ? " (illegal instruction)" : " (signal)");
     p = put_s(p, ", address 0x"); p = put_u(p, (unsigned long)si->si_addr, 16);
-#if defined(__i386__)
+#if defined(__APPLE__)
+    (void)uc;   /* MacOS: the signal and address above, then the backtrace from execinfo.h */
+#elif defined(__i386__)
     p = put_s(p, ", eip 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext.gregs[REG_EIP], 16);
 #elif defined(__x86_64__)
     p = put_s(p, ", rip 0x"); p = put_u(p, (unsigned long)((ucontext_t*)uc)->uc_mcontext.gregs[REG_RIP], 16);

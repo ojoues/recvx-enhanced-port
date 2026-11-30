@@ -39,6 +39,11 @@ typedef int sock_t;
 #define closesock close
 static void set_nonblock(sock_t s) { fcntl(s, F_SETFL, fcntl(s, F_GETFL, 0) | O_NONBLOCK); }
 static int net_startup(void) { return 1; }
+#ifdef __APPLE__
+/* macOS has no nanosecond socket timestamps: SO_TIMESTAMP/SCM_TIMESTAMP carry a timeval. */
+#define SO_TIMESTAMPNS SO_TIMESTAMP
+#define SCM_TIMESTAMPNS SCM_TIMESTAMP
+#endif
 #endif
 
 static sock_t sock = BAD_SOCK;
@@ -411,7 +416,16 @@ int net_recv(NetAddr* from, void* buf, int cap)
         rx_us = net_us();
         rx_exact = 0;
         for (c = CMSG_FIRSTHDR(&mh); c; c = CMSG_NXTHDR(&mh, c))
-            if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMPNS) memcpy(&ts, CMSG_DATA(c), sizeof(ts));
+            if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMPNS) {
+#ifdef __APPLE__
+                struct timeval tv;
+                memcpy(&tv, CMSG_DATA(c), sizeof(tv));
+                ts.tv_sec = tv.tv_sec;
+                ts.tv_nsec = tv.tv_usec * 1000;
+#else
+                memcpy(&ts, CMSG_DATA(c), sizeof(ts));
+#endif
+            }
         /* (the first datagram after timestamping is switched on can come stamped when it is read: Linux turns the
            stamps on for the system in deferred work, when no socket had them on yet) */
         if (ts.tv_sec && !rx_first) {   /* a wall-clock time: how long ago, taken off our monotonic clock */

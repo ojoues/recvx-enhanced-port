@@ -26,9 +26,19 @@
 
 #ifndef _WIN32
 #include <sys/mman.h>
+#ifndef __APPLE__
 #include <link.h>
+#else
+#include <mach-o/ldsyms.h>   /* _mh_execute_header: the image's segments, for the DMA handles */
+#include <mach-o/loader.h>
+#endif
 #include <unistd.h>
 #include <pthread.h>
+#ifdef __APPLE__
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0   /* (only the low fixed-address paths use it, and they are not taken here) */
+#endif
+#endif
 #endif
 
 Ps2FakeRegs ps2_regs;
@@ -47,7 +57,7 @@ static int not_self(const struct dl_phdr_info* info)
 #define NOT_SELF(info) (info->dlpi_name && info->dlpi_name[0]) /* main executable only */
 #endif
 
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
 /* The decomp writes into string literals (no MMU protection on the EE). Make the
    executable's read-only data writable. */
 static int unprotect_cb(struct dl_phdr_info* info, size_t sz, void* data)
@@ -72,6 +82,29 @@ static int unprotect_cb(struct dl_phdr_info* info, size_t sz, void* data)
 #endif
 
 #if UINTPTR_MAX > 0xFFFFFFFFu && !defined(_WIN32)
+#ifdef __APPLE__
+/* The image's segments (its static game memory) get DMA handles; __PAGEZERO is not mapped and
+   __LINKEDIT is not game data. */
+static void macos_image_dma(void)
+{
+    const struct mach_header_64* h = &_mh_execute_header;
+    const struct load_command* lc = (const struct load_command*)(h + 1);
+    uintptr_t base = (uintptr_t)h;   /* _mh_execute_header is __TEXT's vmaddr at run time */
+    uint32_t i;
+    for (i = 0; i < h->ncmds; i++, lc = (const struct load_command*)((const char*)lc + lc->cmdsize))
+        if (lc->cmd == LC_SEGMENT_64 && !strcmp(((const struct segment_command_64*)lc)->segname, "__TEXT"))
+            { base = (uintptr_t)h - ((const struct segment_command_64*)lc)->vmaddr; break; }
+    lc = (const struct load_command*)(h + 1);
+    for (i = 0; i < h->ncmds; i++, lc = (const struct load_command*)((const char*)lc + lc->cmdsize)) {
+        const struct segment_command_64* sg;
+        if (lc->cmd != LC_SEGMENT_64) continue;
+        sg = (const struct segment_command_64*)lc;
+        if (!sg->vmsize || !strcmp(sg->segname, "__PAGEZERO") || !strcmp(sg->segname, "__LINKEDIT")) continue;
+        if (!ps2_dma_region((const void*)(base + sg->vmaddr), (uint32_t)sg->vmsize))
+            host_fatal("Cannot map game memory for the DMA.");
+    }
+}
+#else
 static int dma_image_cb(struct dl_phdr_info* info, size_t sz, void* data)
 {
     (void)sz; (void)data;
@@ -82,6 +115,7 @@ static int dma_image_cb(struct dl_phdr_info* info, size_t sz, void* data)
             host_fatal("Cannot map game memory for the DMA.");
     return 1;
 }
+#endif
 #endif
 
 uintptr_t ps2_spr_base = PS2_SPR_EE;
@@ -152,6 +186,14 @@ static int spr_place(uint32_t a)
    first takes 0x70000000 (no access, 64 KB) as an injected DLL would */
 static void spr_init(void)
 {
+#ifdef __APPLE__
+    /* macOS never allows the PS2's low fixed addresses: keep the scratchpad in ordinary host memory
+       and let the address conversion give it the EE's 0x70000000 aliases. */
+    void* p = mmap(NULL, PS2_SPR_SIZE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED) host_fatal("Cannot allocate the PS2 scratchpad.");
+    ps2_spr_base = (uintptr_t)p;
+    return;
+#else
     static const uint32_t from[] = { 0x70010000u, 0x40000000u, 0x10000000u }, to[] = { 0x7FFF0000u, 0x70000000u, 0x30000000u };
 #if defined(__ANDROID__) || UINTPTR_MAX > 0xFFFFFFFFu
     /* (64-bit: the DMA handles are 0x10000000..0x3FFFFFFF (ps2_dma_region, ps2_dma_alloc): a scratchpad there would
@@ -184,6 +226,7 @@ static void spr_init(void)
             if (spr_place(a)) return;
     if (spr_who[0]) host_fatal("Cannot reserve game memory at 0x%08X: it is used by\n%s\n\nand no other place is free. Close the program that adds it (an overlay or antivirus), or restart the computer.", PS2_SPR_EE, spr_who);
     host_fatal("Cannot reserve game memory (16 KB) at 0x%08X or anywhere else. Restart the computer and try again.", PS2_SPR_EE);
+#endif
 }
 
 void ps2_memory_report(void)
@@ -209,7 +252,10 @@ void ps2_memory_init(void)
     }
 #else
     spr_init();
+#ifndef __APPLE__   /* Mach-O's __TEXT is code-signed: mprotect fails. The tables the game rewrites get
+                       writable copies instead (decomp ps2_dvd_image.c, sdfunc.c). */
     dl_iterate_phdr(unprotect_cb, NULL);
+#endif
 #endif
 #if UINTPTR_MAX == 0xFFFFFFFFu   /* 64-bit: no window (DMA addresses are handles: ps2_dma_addr) */
     {
@@ -240,7 +286,11 @@ void ps2_memory_init(void)
         IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + ((IMAGE_DOS_HEADER*)base)->e_lfanew);
         if (!ps2_dma_region(base, nt->OptionalHeader.SizeOfImage)) host_fatal("Cannot map game memory for the DMA.");
 #else
+#ifdef __APPLE__
+        macos_image_dma();
+#else
         dl_iterate_phdr(dma_image_cb, NULL);
+#endif
 #endif
     }
 #endif
@@ -255,6 +305,11 @@ void ps2_dma_thread_stack(void)
     MEMORY_BASIC_INFORMATION mbi;
     NT_TIB* tib = (NT_TIB*)NtCurrentTeb();
     if (!VirtualQuery(&mbi, &mbi, sizeof(mbi)) || !ps2_dma_region(mbi.AllocationBase, (uint32_t)((uintptr_t)tib->StackBase - (uintptr_t)mbi.AllocationBase)))
+        host_fatal("Cannot map the game thread's stack for the DMA.");
+#elif defined(__APPLE__)
+    void* top = pthread_get_stackaddr_np(pthread_self());
+    size_t n = pthread_get_stacksize_np(pthread_self());
+    if (!top || !n || !ps2_dma_region((char*)top - n, (uint32_t)n))
         host_fatal("Cannot map the game thread's stack for the DMA.");
 #else
     pthread_attr_t at;
