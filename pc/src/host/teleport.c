@@ -283,7 +283,10 @@ static long room_read(const File* f, FILE* iso, unsigned char** in, long* pcap, 
             return (m = pc_prs_decode_head(*in, (uint32_t)n, *out, e + 512)) < 0x80 ? -1 : m;
         }
     }
-    return n < 0 || (m = pc_prs_expand(*in, n, out, cap)) < 0x80 ? -1 : m;
+    /* Fan translations repack the rooms as PRS of literals only, ending at the archive entry's last
+       byte with no end mark (docs/LANGUAGES.md). Expand() on the EE has the source length, so it
+       just stops there; accept that here too, while still rejecting a stream broken in the middle. */
+    return n < 0 || (m = pc_prs_expand_ex(*in, n, out, cap, 1)) < 0x80 ? -1 : m;
 }
 
 static int SDLCALL scan(void* ud)

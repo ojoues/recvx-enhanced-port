@@ -161,6 +161,17 @@ static void test_prs(void)
         CHECK(r == (long)on && cap >= r && !memcmp(out, want, on));
         free(out);
     }
+    {   /* no end mark: the Brazilian Portuguese translation's rooms (lax), refused by the strict decoder */
+        uint32_t n = 100, i = 0, o = 0;
+        while (i < n) {
+            uint32_t k = n - i < 8 ? n - i : 8;
+            s[o++] = (uint8_t)((1u << k) - 1);   /* k literals, and no end mark after them */
+            for (uint32_t j = 0; j < k; j++) { want[i + j] = (uint8_t)rnd(256); s[o++] = want[i + j]; }
+            i += k;
+        }
+        CHECK(pc_prs_decode_lax(s, o, got, CAP) == (int32_t)n && !memcmp(got, want, n));
+        CHECK(pc_prs_decode(s, o, got, CAP) == PC_PRS_BROKEN);
+    }
     for (uint32_t n = 0; n < 40; n++) {   /* packed as literals: the same bytes back, in the size given */
         uint8_t* p = malloc(PC_PRS_PACKED(n));
         uint32_t pn;

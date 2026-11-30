@@ -25,6 +25,9 @@ static inline uint16_t pc_rd16(const uint8_t* p) { return (uint16_t)(p[0] | p[1]
 #define PC_PRS_FULL (-2)
 #define PC_PRS_MAX (64u << 20)   /* pc_prs_expand's largest output (the game's room arena: 12 MB) */
 int32_t pc_prs_decode(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap);
+/* lax: a stream that stops at the data's end without the end mark gives what it expanded so far (fan
+   translations' rooms: the Brazilian Portuguese one packs them as literals only, docs/LANGUAGES.md) */
+int32_t pc_prs_decode_lax(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap);
 /* the first bytes only: once the output is full, what it wrote (cap - 257 bytes at least), else as pc_prs_decode */
 int32_t pc_prs_decode_head(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap);
 /* the same into *out (malloc'd, *cap bytes), grown as needed up to PC_PRS_MAX: the size, -1 if broken */

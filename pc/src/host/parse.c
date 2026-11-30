@@ -54,6 +54,7 @@ static int32_t prs_decode(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap
 #undef REFILL
 }
 int32_t pc_prs_decode(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap) { return prs_decode(s, n, d, cap, 0); }
+int32_t pc_prs_decode_lax(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap) { return prs_decode(s, n, d, cap, 1); }
 int32_t pc_prs_decode_head(const uint8_t* s, uint32_t n, uint8_t* d, uint32_t cap) { return prs_decode(s, n, d, cap, 2); }
 
 long pc_prs_expand_ex(const unsigned char* s, long n, unsigned char** out, long* cap, int lax)

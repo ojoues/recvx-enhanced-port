@@ -1013,7 +1013,7 @@ static int load_rdx_file(const char* path)
     fclose(f);
     if (n > 0 && rd32(room) != 0x41200000u) {   /* (not 10.0: packed) */
         if (n > (long)sizeof(pack)) n = -1;
-        else { memcpy(pack, room, (size_t)n); n = pc_prs_decode(pack, (uint32_t)n, room, sizeof(room)); }
+        else { memcpy(pack, room, (size_t)n); n = pc_prs_decode_lax(pack, (uint32_t)n, room, sizeof(room)); }
     }
     if ((len = (int)n) <= 0 || !room_ok((uint32_t)len)) { host_log("actor: %s is damaged\n", path); return 0; }
     end = room + len;
@@ -1032,7 +1032,7 @@ static int load_rdx(int rm)
     snprintf(name, sizeof(name), "RM_%04d.RDX", rm);
     for (f = 0; f < rdx_image_data_max && strcmp(rdx_files[f], name); f++);
     if (f == rdx_image_data_max || !read_file(17, f)) return 0;
-    if ((len = pc_prs_decode(pack, sizeof(pack), room, sizeof(room))) < 0 || !room_ok((uint32_t)len)) {
+    if ((len = pc_prs_decode_lax(pack, sizeof(pack), room, sizeof(room))) < 0 || !room_ok((uint32_t)len)) {
         host_log("actor: %s %s\n", name, len == PC_PRS_FULL ? "does not fit when expanded" : "is damaged");
         return 0;
     }
@@ -1076,7 +1076,7 @@ int pc_room_from_disc(const char* name, unsigned char* memp, unsigned char* endp
         ok = ADXF_GetStat(h) == 3;   /* ADXF_STAT_READEND */
     }
     ADXF_Close(h);
-    return ok ? pc_prs_decode(p, (uint32_t)(endp - p), memp, (uint32_t)(endp - memp)) : err;
+    return ok ? pc_prs_decode_lax(p, (uint32_t)(endp - p), memp, (uint32_t)(endp - memp)) : err;
 }
 
 /* (path: the room file of an imported model in the game's own format, else am->room's of the disc) */
