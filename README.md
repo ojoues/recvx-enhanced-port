@@ -11,10 +11,11 @@ Community Discordserver, thanks cristinathegamer056 for setting it up!
 > **This fork adds a native macOS build** (Apple Silicon / arm64) to
 > [recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port) 0.8.2. macOS has no 32-bit
 > build, so it runs the project's 64-bit game with the macOS platform layer: Cocoa window and GL
-> context, Mach-O memory and embedded resources, no fixed PS2 addresses. It boots the retail
-> **SLUS-20184** image, plays rooms, cutscenes, voices and movies, and passes the host test suite.
-> Build it with [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no packaged macOS release
-> is published yet. The rest of this README is upstream's.
+> context, CoreAudio, Mach-O memory and embedded resources, no fixed PS2 addresses. It boots the
+> **SLUS-20184** image, plays rooms, cutscenes, voices and movies, and passes the host and
+> ISO-backed tests (validated with the Brazilian Portuguese fan translation). Build it with
+> [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no packaged macOS release is published
+> yet. The rest of this README is upstream's.
 >
 > The macOS work is this repository's `macos-arm64` branch; the decompilation changes it needs live
 > in the [decomp fork](https://github.com/ojoues/recvx-decomp/tree/macos-arm64). Report macOS
