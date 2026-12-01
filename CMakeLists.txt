@@ -6,6 +6,10 @@ include(cmake/version.cmake)
 # RECVX_64BIT (experimental, docs/BUILDING.md "64-bit configuration") builds the 64-bit game, which
 # converts the disc's 32-bit formats on load, with the platform layer, the server and the tests.
 option(RECVX_64BIT "64-bit configuration (experimental)" OFF)
+if(APPLE AND NOT RECVX_64BIT)   # macOS no longer makes 32-bit executables: the 64-bit game is the only one there
+    set(RECVX_64BIT ON CACHE BOOL "64-bit configuration (experimental)" FORCE)
+    message(STATUS "macOS: RECVX_64BIT=ON (there is no 32-bit macOS build)")
+endif()
 if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT RECVX_64BIT)
     message(FATAL_ERROR "recvx_pc is built as 32-bit unless asked for the experimental 64-bit build. "
                         "Linux: -DCMAKE_TOOLCHAIN_FILE=cmake/linux-i686.cmake; Windows: -A Win32 "

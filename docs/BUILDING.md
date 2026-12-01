@@ -181,8 +181,9 @@ cmake --build build-mac-arm64
 ./build-mac-arm64/pc/recvx <disc image>
 ```
 
-`RECVX_VENDORED_SDL=OFF` links the Homebrew SDL 3 instead of fetching and building SDL: its Cocoa
-backend is what gives the game a window and a GL context. **macOS's `offscreen` SDL video driver has
+A 64-bit build plays the same disc image as the 32-bit ones. On macOS `RECVX_64BIT` is forced on (the
+command below spells the flag out anyway); `RECVX_VENDORED_SDL=OFF` links the Homebrew SDL 3 instead
+of fetching and building SDL: its Cocoa backend is what gives the game a window and a GL context. **macOS's `offscreen` SDL video driver has
 no OpenGL**, so anything that starts the game must use Cocoa — `SDL_VIDEO_DRIVER=cocoa` (the tests
 that run the game set it themselves; from an SSH session without a logged-in desktop, those tests
 skip). The standalone co-op server is built on Linux only, as upstream
