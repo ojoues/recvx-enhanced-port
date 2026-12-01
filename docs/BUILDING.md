@@ -181,6 +181,22 @@ cmake --build build-mac-arm64
 ./build-mac-arm64/pc/recvx <disc image>
 ```
 
+For a double-clickable app, also build the `recvx_app` target:
+
+```sh
+cmake --build build-mac-arm64 --target recvx_app
+open "build-mac-arm64/CVX Enhanced.app"
+```
+
+`pc/tools/macos_bundle.sh` copies Homebrew's SDL3, libstdc++ and libgcc_s into
+`Contents/Frameworks`, rewrites their install names and the executable's RPATHs so the app does not
+depend on the build machine's paths, makes the icon from `pc/res/recvx-enhanced.ico` and ad-hoc signs
+the bundle. It can be copied anywhere on the Mac. Saves, mods and `recvx.ini` live in
+`~/Library/Application Support/ojoues/RecvX Enhanced/` — an installed bundle may be read-only — and
+the first start asks for the `SLUS-20184` image with SDL's file picker. If the image is in
+`~/Downloads`, macOS may ask for Files and Folders permission; choosing it in the file dialog
+grants that access.
+
 A 64-bit build plays the same disc image as the 32-bit ones. On macOS `RECVX_64BIT` is forced on (the
 command below spells the flag out anyway); `RECVX_VENDORED_SDL=OFF` links the Homebrew SDL 3 instead
 of fetching and building SDL: its Cocoa backend is what gives the game a window and a GL context. **macOS's `offscreen` SDL video driver has

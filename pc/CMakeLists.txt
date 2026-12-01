@@ -277,6 +277,15 @@ if(APPLE)
     target_link_options(recvx PRIVATE
         "SHELL:-Wl,-sectcreate,__DATA,__trtab,${CMAKE_CURRENT_SOURCE_DIR}/src/host/tr_table.inc"
         "SHELL:-Wl,-sectcreate,__DATA,__chlog,${PROJECT_SOURCE_DIR}/CHANGELOG.md")
+    # Double-clickable app for the story mode. The Homebrew SDL3/GCC dylibs are copied inside it so
+    # Finder's launch does not depend on the caller's DYLD_LIBRARY_PATH (docs/BUILDING.md).
+    add_custom_target(recvx_app
+        COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tools/macos_bundle.sh $<TARGET_FILE:recvx>
+                "${CMAKE_BINARY_DIR}/CVX Enhanced.app" ${PROJECT_VERSION}
+                ${CMAKE_CURRENT_SOURCE_DIR}/res/recvx-enhanced.ico
+        DEPENDS recvx
+        COMMENT "Building CVX Enhanced.app"
+        VERBATIM)
 endif()
 
 # ---------------------------------------------------------------- tests

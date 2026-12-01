@@ -300,7 +300,26 @@ static void home_dir(void)
     const char* base;
     if (save_given || SDL_GetPathInfo("save", NULL)) return;
     if (!(base = SDL_GetBasePath())) return;
+#ifdef __APPLE__
+    /* An .app started from Finder runs from inside the bundle, whose folder may be read-only once installed
+       (and is replaced on update): keep save/, mods/ and the logs in the user's Application Support instead
+       (SDL_GetPrefPath). A build tree's command-line binary, and --save-dir, keep their folder. */
+    if (SDL_strstr(base, ".app/Contents/")) {   /* SDL_GetBasePath() is Contents/Resources/ in an app bundle */
+        char* pref = SDL_GetPrefPath("ojoues", "RecvX Enhanced");
+        if (pref) {
+            size_t n = SDL_strlen(pref);
+            while (n > 1 && pref[n - 1] == '/') pref[--n] = 0;
+            SDL_strlcpy(save_default, pref, sizeof(save_default));
+            SDL_strlcpy(g_config.save_dir, save_default, sizeof(g_config.save_dir));
+            pc_chdir(pref);
+            SDL_free(pref);
+            SDL_free((void*)base);
+            return;
+        }
+    }
+#endif
     pc_chdir(base);
+    SDL_free((void*)base);
 }
 
 static void parse_args(int argc, char** argv)

@@ -13,8 +13,9 @@ Community Discordserver, thanks cristinathegamer056 for setting it up!
 > build, so it runs the project's 64-bit game with the macOS platform layer: Cocoa window and GL
 > context, CoreAudio, Mach-O memory and embedded resources, no fixed PS2 addresses. It boots the
 > **SLUS-20184** image, plays rooms, cutscenes, voices and movies, and passes the host and
-> ISO-backed tests (validated with the Brazilian Portuguese fan translation). Build it with
-> [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no packaged macOS release is published
+> ISO-backed tests (validated with the Brazilian Portuguese fan translation). Build a
+> double-clickable `CVX Enhanced.app` locally with
+> [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no macOS release package is published
 > yet. The rest of this README is upstream's.
 >
 > The macOS work is this repository's `macos-arm64` branch; the decompilation changes it needs live
@@ -36,8 +37,9 @@ online co-op and much more, most of it optional.
   `.iso` file. Other regions don't work as the main game (their languages can be imported, see below).
 - **Windows** 10 or later, or **Linux** with glibc 2.34 or newer. The 32-bit builds need the 32-bit
   (multilib) OpenGL, X11/Wayland and audio libraries on Linux; the 64-bit builds (experimental) don't.
-- **macOS** 14 or later on Apple Silicon (experimental): Homebrew GCC 16 and SDL 3, built from source
-  ([docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon)); there is no packaged macOS release yet.
+- **macOS** 14 or later on Apple Silicon (experimental): Homebrew GCC 16 and SDL 3, built from source;
+  a `.app` is built locally ([docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon)), no macOS
+  release package is published.
 - A graphics card with **OpenGL 3.3**.
 - Or **Android** 10 or later (experimental): a 64-bit (arm64) phone or tablet with OpenGL ES 3.0. Touch controls
   or a gamepad; see [docs/ANDROID.md](docs/ANDROID.md).
@@ -49,8 +51,13 @@ brew install gcc cmake ninja sdl3
 cmake -B build-mac-arm64 -G Ninja -DRECVX_64BIT=ON -DRECVX_VENDORED_SDL=OFF \
       -DCMAKE_C_COMPILER=gcc-16 -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build build-mac-arm64
-./build-mac-arm64/pc/recvx            # first start asks for the disc image
+cmake --build build-mac-arm64 --target recvx_app   # self-contained "CVX Enhanced.app"
+open "build-mac-arm64/CVX Enhanced.app"            # first start asks for the disc image
 ```
+
+The `.app` can be copied anywhere on the Mac: SDL3 and the GCC runtime are inside it. Saves and
+`recvx.ini` go to `~/Library/Application Support/ojoues/RecvX Enhanced/`, not into the bundle. The
+plain binary is still at `build-mac-arm64/pc/recvx`.
 
 Details, the port's platform notes and the tests: [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon).
 
