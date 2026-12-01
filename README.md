@@ -8,8 +8,6 @@ Community Discordserver, thanks cristinathegamer056 for setting it up!
 
 # recvx-enhanced-port — macOS (Apple Silicon)
 
-[![build](https://github.com/aikatore/recvx-enhanced-port/actions/workflows/build.yml/badge.svg)](https://github.com/aikatore/recvx-enhanced-port/actions/workflows/build.yml)
-
 > **This fork adds a native macOS build** (Apple Silicon / arm64) to
 > [recvx-enhanced-port](https://github.com/aikatore/recvx-enhanced-port) 0.8.2. macOS has no 32-bit
 > build, so it runs the project's 64-bit game with the macOS platform layer: Cocoa window and GL
@@ -17,6 +15,10 @@ Community Discordserver, thanks cristinathegamer056 for setting it up!
 > **SLUS-20184** image, plays rooms, cutscenes, voices and movies, and passes the host test suite.
 > Build it with [docs/BUILDING.md](docs/BUILDING.md#macos-apple-silicon); no packaged macOS release
 > is published yet. The rest of this README is upstream's.
+>
+> The macOS work is this repository's `macos-arm64` branch; the decompilation changes it needs live
+> in the [decomp fork](https://github.com/ojoues/recvx-decomp/tree/macos-arm64). Report macOS
+> problems in [this repository's issues](https://github.com/ojoues/recvx-enhanced-port/issues).
 
 A native port of *Resident Evil Code: Veronica X* (PS2) for Windows, Linux and Android, built from the
 community decompilation [recvx-decomp](https://github.com/AshfordFamily/recvx-decomp). It plays the
@@ -160,7 +162,7 @@ shared loot and the rules: [docs/COOP.md](docs/COOP.md).
 | Low frame rate | lower Internal Resolution or turn off Smooth Motion; F1 > Performance shows where time goes |
 
 More in [docs/USER_GUIDE.md](docs/USER_GUIDE.md#troubleshooting). If the game crashes, please
-attach `recvx-crash.log` to an [issue](https://github.com/aikatore/recvx-enhanced-port/issues) and
+attach `recvx-crash.log` to an [issue](https://github.com/ojoues/recvx-enhanced-port/issues) and
 say what you did before.
 
 ## Documentation

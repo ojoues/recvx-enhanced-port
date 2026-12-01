@@ -15,7 +15,7 @@ misrender. (The experimental [Windows on Arm](#windows-on-arm) build is made wit
 ## Getting the sources
 
 ```sh
-git clone --recursive https://github.com/aikatore/recvx-enhanced-port.git
+git clone --recursive https://github.com/ojoues/recvx-enhanced-port.git
 cd recvx-enhanced-port
 # or, in an existing clone:
 git submodule update --init --recursive

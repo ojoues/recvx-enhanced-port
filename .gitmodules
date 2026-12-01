@@ -1,4 +1,4 @@
 [submodule "decomp"]
 	path = decomp
-	url = https://github.com/aikatore/recvx-decomp.git
+	url = https://github.com/ojoues/recvx-decomp.git
 	branch = macos-arm64
